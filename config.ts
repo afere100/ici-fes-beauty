@@ -1,6 +1,7 @@
 const config = {
   // ─── Client identity ──────────────────────────────────────────────────────
-  salonName: "Giulia Beauty Salon",
+  salonName: "ici-fes-beauty
+",
   formTitle: "استمارة نقاط الانطلاق",
 
   // ─── Colors ───────────────────────────────────────────────────────────────
@@ -12,7 +13,7 @@ const config = {
 
   // ─── Success message (shown after submit) ─────────────────────────────────
   successMessage:
-    "توصلنا باستمارتك — غادي نتواصلو معاك خلال 24 ساعة",
+    "توصلنا باستمارتك — غادي نتواصلو معاك خلال 12 ساعة",
 
   // ─── Required fields ──────────────────────────────────────────────────────
   // These are always mandatory; validation messages are in Arabic
