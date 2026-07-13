@@ -1,84 +1,174 @@
 'use client'
 
 import { useState, FormEvent } from 'react'
-import config from '@/config'
+import { Section, Label, ErrorText, InfoBox, fieldClass, YesNo } from './components/ui'
 
-interface FormData {
-  full_name: string
-  phone: string
-  email: string
-  salon_address: string
-  current_situation: string
-  weekly_clients: string
-  most_requested_service: string
-  how_get_clients: string
-  goal_6_months: string
-  most_want_to_improve: string
-  ideal_outcome: string
-  has_facebook_page: string
-  instagram_link: string
-  has_business_manager: string
-  bank_card_linked: string
-  daily_ads_budget: string
+type YesNoValue = boolean | null
+
+interface FormState {
+  company_name: string
+  contact_name: string
+  contact_email: string
+  contact_phone: string
+
+  has_website: YesNoValue
+  website_url: string
+  website_host_provider: string
+  website_admin_email: string
+
+  has_meta_business_manager: YesNoValue
+  meta_team_email: string
+
+  has_developer: YesNoValue
+  developer_name: string
+  developer_contact: string
+
+  has_client_database: YesNoValue
+  client_database_type: string
+  client_database_drive_link: string
+
+  has_media_library: YesNoValue
+  media_library_drive_link: string
+
   additional_notes: string
+
+  ideal_client_description: string
+  service_description_benefit: string
+  service_price: string
+  service_delivery_method: string
+  competitive_advantages: string[]
+  competitive_disadvantage: string
+  daily_ad_budget: string
 }
 
-interface Errors {
-  full_name?: string
-  phone?: string
-  email?: string
-  salon_address?: string
-}
-
-const initialData: FormData = {
-  full_name: '',
-  phone: '',
-  email: '',
-  salon_address: '',
-  current_situation: '',
-  weekly_clients: '',
-  most_requested_service: '',
-  how_get_clients: '',
-  goal_6_months: '',
-  most_want_to_improve: '',
-  ideal_outcome: '',
-  has_facebook_page: '',
-  instagram_link: '',
-  has_business_manager: '',
-  bank_card_linked: '',
-  daily_ads_budget: '',
+const initialState: FormState = {
+  company_name: '',
+  contact_name: '',
+  contact_email: '',
+  contact_phone: '',
+  has_website: null,
+  website_url: '',
+  website_host_provider: '',
+  website_admin_email: '',
+  has_meta_business_manager: null,
+  meta_team_email: '',
+  has_developer: null,
+  developer_name: '',
+  developer_contact: '',
+  has_client_database: null,
+  client_database_type: '',
+  client_database_drive_link: '',
+  has_media_library: null,
+  media_library_drive_link: '',
   additional_notes: '',
+  ideal_client_description: '',
+  service_description_benefit: '',
+  service_price: '',
+  service_delivery_method: '',
+  competitive_advantages: ['', '', '', '', ''],
+  competitive_disadvantage: '',
+  daily_ad_budget: '',
 }
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function isValidUrl(value: string) {
+  const v = value.trim()
+  if (!v) return false
+  try {
+    new URL(v.includes('://') ? v : `https://${v}`)
+    return true
+  } catch {
+    return false
+  }
+}
+
+type Errors = Partial<Record<keyof FormState, string>>
 
 export default function Home() {
-  const [form, setForm] = useState<FormData>(initialData)
+  const [form, setForm] = useState<FormState>(initialState)
   const [errors, setErrors] = useState<Errors>({})
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState('')
 
-  function set(field: keyof FormData, value: string) {
+  function set<K extends keyof FormState>(field: K, value: FormState[K]) {
     setForm(prev => ({ ...prev, [field]: value }))
-    if (errors[field as keyof Errors]) {
-      setErrors(prev => ({ ...prev, [field]: undefined }))
-    }
+    if (errors[field]) setErrors(prev => ({ ...prev, [field]: undefined }))
+  }
+
+  function setAdvantage(i: number, value: string) {
+    setForm(prev => {
+      const next = [...prev.competitive_advantages]
+      next[i] = value
+      return { ...prev, competitive_advantages: next }
+    })
+    if (errors.competitive_advantages) setErrors(prev => ({ ...prev, competitive_advantages: undefined }))
   }
 
   function validate(): boolean {
-    const newErrors: Errors = {}
-    if (!form.full_name.trim()) newErrors.full_name = config.requiredFields.full_name
-    if (!form.phone.trim()) newErrors.phone = config.requiredFields.phone
-    if (!form.email.trim()) newErrors.email = config.requiredFields.email
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
-      newErrors.email = 'البريد الإلكتروني غير صحيح'
-    if (!form.salon_address.trim()) newErrors.salon_address = config.requiredFields.salon_address
-    setErrors(newErrors)
-    return Object.keys(newErrors).length === 0
+    const e: Errors = {}
+
+    if (!form.company_name.trim()) e.company_name = "Le nom de l'entreprise est requis."
+    if (!form.contact_name.trim()) e.contact_name = 'Le nom du contact est requis.'
+    if (!form.contact_email.trim()) e.contact_email = "L'email est requis."
+    else if (!EMAIL_RE.test(form.contact_email.trim())) e.contact_email = "Format d'email invalide."
+    if (!form.contact_phone.trim()) e.contact_phone = 'Le téléphone est requis.'
+
+    if (form.has_website === null) e.has_website = 'Merci de répondre à cette question.'
+    if (form.has_website) {
+      if (!form.website_url.trim()) e.website_url = 'Le lien du site est requis.'
+      else if (!isValidUrl(form.website_url)) e.website_url = 'URL invalide.'
+      if (!form.website_host_provider.trim()) e.website_host_provider = 'Ce champ est requis.'
+      if (!form.website_admin_email.trim()) e.website_admin_email = 'Ce champ est requis.'
+      else if (!EMAIL_RE.test(form.website_admin_email.trim())) e.website_admin_email = "Format d'email invalide."
+    }
+
+    if (form.has_meta_business_manager === null)
+      e.has_meta_business_manager = 'Merci de répondre à cette question.'
+    if (form.has_meta_business_manager) {
+      if (!form.meta_team_email.trim()) e.meta_team_email = 'Ce champ est requis.'
+      else if (!EMAIL_RE.test(form.meta_team_email.trim())) e.meta_team_email = "Format d'email invalide."
+    }
+
+    if (form.has_developer === null) e.has_developer = 'Merci de répondre à cette question.'
+    if (form.has_developer) {
+      if (!form.developer_name.trim()) e.developer_name = 'Ce champ est requis.'
+      if (!form.developer_contact.trim()) e.developer_contact = 'Ce champ est requis.'
+    }
+
+    if (form.has_client_database === null) e.has_client_database = 'Merci de répondre à cette question.'
+    if (form.has_client_database) {
+      if (!form.client_database_type.trim()) e.client_database_type = 'Ce champ est requis.'
+      if (!form.client_database_drive_link.trim()) e.client_database_drive_link = 'Ce champ est requis.'
+      else if (!isValidUrl(form.client_database_drive_link)) e.client_database_drive_link = 'URL invalide.'
+    }
+
+    if (form.has_media_library === null) e.has_media_library = 'Merci de répondre à cette question.'
+    if (form.has_media_library) {
+      if (!form.media_library_drive_link.trim()) e.media_library_drive_link = 'Ce champ est requis.'
+      else if (!isValidUrl(form.media_library_drive_link)) e.media_library_drive_link = 'URL invalide.'
+    }
+
+    if (!form.ideal_client_description.trim()) e.ideal_client_description = 'Ce champ est requis.'
+    if (!form.service_description_benefit.trim()) e.service_description_benefit = 'Ce champ est requis.'
+    if (!form.service_price.trim()) e.service_price = 'Ce champ est requis.'
+    if (!form.service_delivery_method.trim()) e.service_delivery_method = 'Ce champ est requis.'
+    if (form.competitive_advantages.some(a => !a.trim()))
+      e.competitive_advantages = 'Merci de remplir les 5 avantages.'
+    if (!form.competitive_disadvantage.trim()) e.competitive_disadvantage = 'Ce champ est requis.'
+    if (!form.daily_ad_budget.trim()) e.daily_ad_budget = 'Ce champ est requis.'
+    else if (isNaN(Number(form.daily_ad_budget)) || Number(form.daily_ad_budget) < 0)
+      e.daily_ad_budget = "Merci d'entrer un nombre valide."
+
+    setErrors(e)
+    return Object.keys(e).length === 0
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault()
+  async function handleSubmit(ev: FormEvent) {
+    ev.preventDefault()
     if (!validate()) return
+
     setSubmitting(true)
     setServerError('')
     try {
@@ -88,13 +178,13 @@ export default function Home() {
         body: JSON.stringify(form),
       })
       if (!res.ok) {
-        const data = await res.json()
-        setServerError(data.error || 'حدث خطأ، يرجى المحاولة مجدداً')
+        const data = await res.json().catch(() => ({}))
+        setServerError(data.error || 'Une erreur est survenue, merci de réessayer.')
       } else {
         setSubmitted(true)
       }
     } catch {
-      setServerError('حدث خطأ في الاتصال، يرجى المحاولة مجدداً')
+      setServerError('Erreur de connexion, merci de réessayer.')
     } finally {
       setSubmitting(false)
     }
@@ -102,344 +192,376 @@ export default function Home() {
 
   if (submitted) {
     return (
-      <main className="min-h-screen flex items-center justify-center p-6" style={{ backgroundColor: config.colors.background }}>
-        <div className="bg-white rounded-2xl shadow-lg p-10 max-w-md w-full text-center">
-          <div className="text-6xl mb-4">🙏</div>
-          <h2 className="text-2xl font-bold mb-3" style={{ color: config.colors.header }}>
-            شكراً
-          </h2>
-          <p className="text-lg leading-relaxed" style={{ color: '#444' }}>
-            {config.successMessage}
+      <main className="flex min-h-screen items-center justify-center bg-brand-bg p-6">
+        <div className="w-full max-w-md rounded-2xl border border-white/10 bg-brand-card p-10 text-center shadow-xl">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-magenta to-brand-gold text-2xl">
+            ✓
+          </div>
+          <h2 className="mb-3 text-2xl font-bold text-white">Merci !</h2>
+          <p className="leading-relaxed text-gray-300">
+            Merci, vos informations ont bien été reçues. Nous préparons notre prochaine réunion.
           </p>
-          <div className="mt-6 h-1 rounded-full mx-auto w-20" style={{ backgroundColor: config.colors.accent }} />
         </div>
       </main>
     )
   }
 
-  const inputClass = (error?: string) =>
-    `w-full rounded-lg border px-4 py-3 text-right bg-white focus:outline-none focus:ring-2 transition-colors ${
-      error
-        ? 'border-red-400 focus:ring-red-200'
-        : 'border-gray-200 focus:ring-yellow-200 focus:border-yellow-400'
-    }`
-
-  const selectClass =
-    'w-full rounded-lg border border-gray-200 px-4 py-3 text-right bg-white focus:outline-none focus:ring-2 focus:ring-yellow-200 focus:border-yellow-400 transition-colors cursor-pointer'
-
-  const textareaClass =
-    'w-full rounded-lg border border-gray-200 px-4 py-3 text-right bg-white focus:outline-none focus:ring-2 focus:ring-yellow-200 focus:border-yellow-400 transition-colors resize-y min-h-[100px]'
-
-  const labelClass = 'block text-sm font-semibold mb-1.5'
-
-  const sectionStyle = {
-    backgroundColor: 'white',
-    borderRadius: '1rem',
-    padding: '1.75rem',
-    boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
-    marginBottom: '1.5rem',
-  }
-
-  const sectionTitleStyle = {
-    color: config.colors.header,
-    fontSize: '1.125rem',
-    fontWeight: 700,
-    marginBottom: '1.25rem',
-    paddingBottom: '0.75rem',
-    borderBottom: `2px solid ${config.colors.accent}`,
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.5rem',
-  }
-
   return (
-    <main dir="rtl" style={{ backgroundColor: config.colors.background, minHeight: '100vh', paddingBottom: '3rem' }}>
-      {/* Header */}
-      <header style={{ backgroundColor: config.colors.header, padding: '2rem 1.5rem', textAlign: 'center', marginBottom: '2rem' }}>
-        <p style={{ color: config.colors.accent, fontSize: '0.85rem', letterSpacing: '0.1em', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
-          {config.salonName}
+    <main className="min-h-screen bg-brand-bg pb-16">
+      <header className="mb-8 border-b border-white/10 bg-gradient-to-b from-[#141420] to-brand-bg px-6 py-10 text-center">
+        <p className="mb-2 text-2xl font-black tracking-wide text-white">
+          AA <span className="bg-gradient-to-r from-brand-magenta to-brand-gold bg-clip-text text-transparent">ACQUISITION</span>
         </p>
-        <h1 style={{ color: 'white', fontSize: 'clamp(1.5rem, 4vw, 2rem)', fontWeight: 800, margin: 0 }}>
-          {config.formTitle}
+        <h1 className="mx-auto max-w-xl text-lg font-semibold text-gray-100 sm:text-xl">
+          Formulaire d&apos;intake client
         </h1>
-        <div style={{ width: '60px', height: '3px', backgroundColor: config.colors.accent, margin: '1rem auto 0' }} />
+        <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-gray-400">
+          Ce formulaire vise à identifier les ressources que vous possédez actuellement et celles
+          dont vous avez encore besoin, afin que nous puissions nous préparer efficacement à notre
+          prochaine réunion et accélérer la mise en œuvre du service.
+        </p>
       </header>
 
-      <form onSubmit={handleSubmit} className="max-w-2xl mx-auto px-4" noValidate>
-
-        {/* Section 1 */}
-        <div style={sectionStyle}>
-          <h2 style={sectionTitleStyle}>
-            <span style={{ backgroundColor: config.colors.accent, color: 'white', borderRadius: '50%', width: '28px', height: '28px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', flexShrink: 0 }}>١</span>
-            المعلومات الأساسية
-          </h2>
-
-          <div className="space-y-4">
-            <div>
-              <label className={labelClass} style={{ color: config.colors.header }}>
-                الاسم الكامل <span style={{ color: config.colors.accent }}>*</span>
-              </label>
-              <input
-                type="text"
-                value={form.full_name}
-                onChange={e => set('full_name', e.target.value)}
-                className={inputClass(errors.full_name)}
-                placeholder="أدخل اسمك الكامل"
-              />
-              {errors.full_name && <p className="text-red-500 text-sm mt-1">{errors.full_name}</p>}
-            </div>
-
-            <div>
-              <label className={labelClass} style={{ color: config.colors.header }}>
-                الهاتف / واتساب <span style={{ color: config.colors.accent }}>*</span>
-              </label>
-              <input
-                type="tel"
-                value={form.phone}
-                onChange={e => set('phone', e.target.value)}
-                className={inputClass(errors.phone)}
-                placeholder="06XXXXXXXX"
-              />
-              {errors.phone && <p className="text-red-500 text-sm mt-1">{errors.phone}</p>}
-            </div>
-
-            <div>
-              <label className={labelClass} style={{ color: config.colors.header }}>
-                البريد الإلكتروني <span style={{ color: config.colors.accent }}>*</span>
-              </label>
-              <input
-                type="email"
-                value={form.email}
-                onChange={e => set('email', e.target.value)}
-                className={inputClass(errors.email)}
-                placeholder="example@email.com"
-                dir="ltr"
-              />
-              {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email}</p>}
-            </div>
-
-            <div>
-              <label className={labelClass} style={{ color: config.colors.header }}>
-                عنوان الصالون <span style={{ color: config.colors.accent }}>*</span>
-              </label>
-              <input
-                type="text"
-                value={form.salon_address}
-                onChange={e => set('salon_address', e.target.value)}
-                className={inputClass(errors.salon_address)}
-                placeholder="المدينة، الحي، الشارع..."
-              />
-              {errors.salon_address && <p className="text-red-500 text-sm mt-1">{errors.salon_address}</p>}
-            </div>
-          </div>
-        </div>
-
-        {/* Section 2 */}
-        <div style={sectionStyle}>
-          <h2 style={sectionTitleStyle}>
-            <span style={{ backgroundColor: config.colors.accent, color: 'white', borderRadius: '50%', width: '28px', height: '28px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', flexShrink: 0 }}>٢</span>
-            الوضعية الحالية
-          </h2>
-
-          <div className="space-y-4">
-            <div>
-              <label className={labelClass} style={{ color: config.colors.header }}>وصف الوضع الحالي</label>
-              <textarea
-                value={form.current_situation}
-                onChange={e => set('current_situation', e.target.value)}
-                className={textareaClass}
-                placeholder="صفي وضع صالونك الحالي..."
-              />
-            </div>
-
-            <div>
-              <label className={labelClass} style={{ color: config.colors.header }}>عدد الزبائن في الأسبوع</label>
-              <select
-                value={form.weekly_clients}
-                onChange={e => set('weekly_clients', e.target.value)}
-                className={selectClass}
-              >
-                <option value="">— اختاري —</option>
-                <option value="أقل من 10">أقل من 10</option>
-                <option value="10-20">10-20</option>
-                <option value="20-40">20-40</option>
-                <option value="أكثر من 40">أكثر من 40</option>
-              </select>
-            </div>
-
-            <div>
-              <label className={labelClass} style={{ color: config.colors.header }}>الخدمة الأكثر طلباً</label>
-              <select
-                value={form.most_requested_service}
-                onChange={e => set('most_requested_service', e.target.value)}
-                className={selectClass}
-              >
-                <option value="">— اختاري —</option>
-                <option value="كوافير">كوافير</option>
-                <option value="ميكياج">ميكياج</option>
-                <option value="عروس">عروس</option>
-                <option value="مانيكير">مانيكير</option>
-                <option value="عناية بالبشرة">عناية بالبشرة</option>
-                <option value="كل الخدمات">كل الخدمات</option>
-              </select>
-            </div>
-
-            <div>
-              <label className={labelClass} style={{ color: config.colors.header }}>كيف تجلبين الزبائن حالياً؟</label>
-              <textarea
-                value={form.how_get_clients}
-                onChange={e => set('how_get_clients', e.target.value)}
-                className={textareaClass}
-                placeholder="مثلاً: التوصية، السوشيال ميديا، الإعلانات..."
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Section 3 */}
-        <div style={sectionStyle}>
-          <h2 style={sectionTitleStyle}>
-            <span style={{ backgroundColor: config.colors.accent, color: 'white', borderRadius: '50%', width: '28px', height: '28px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', flexShrink: 0 }}>٣</span>
-            الهدف والتوقعات
-          </h2>
-
-          <div className="space-y-4">
-            <div>
-              <label className={labelClass} style={{ color: config.colors.header }}>هدفك خلال 6 أشهر</label>
-              <textarea
-                value={form.goal_6_months}
-                onChange={e => set('goal_6_months', e.target.value)}
-                className={textareaClass}
-                placeholder="ما الذي تريدين تحقيقه..."
-              />
-            </div>
-
-            <div>
-              <label className={labelClass} style={{ color: config.colors.header }}>ما الذي تريدين تحسينه أكثر؟</label>
-              <select
-                value={form.most_want_to_improve}
-                onChange={e => set('most_want_to_improve', e.target.value)}
-                className={selectClass}
-              >
-                <option value="">— اختاري —</option>
-                <option value="عدد الزبناء الجدد">عدد الزبناء الجدد</option>
-                <option value="الحجوزات المسبقة">الحجوزات المسبقة</option>
-                <option value="الظهور أونلاين">الظهور أونلاين</option>
-                <option value="كل هذا">كل هذا</option>
-              </select>
-            </div>
-
-            <div>
-              <label className={labelClass} style={{ color: config.colors.header }}>النتيجة المثالية التي تحلمين بها</label>
-              <textarea
-                value={form.ideal_outcome}
-                onChange={e => set('ideal_outcome', e.target.value)}
-                className={textareaClass}
-                placeholder="صفي النتيجة التي تريدين الوصول إليها..."
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Section 4 */}
-        <div style={sectionStyle}>
-          <h2 style={sectionTitleStyle}>
-            <span style={{ backgroundColor: config.colors.accent, color: 'white', borderRadius: '50%', width: '28px', height: '28px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', flexShrink: 0 }}>٤</span>
-            المعلومات التقنية
-          </h2>
-
-          <div className="space-y-4">
-            <div>
-              <label className={labelClass} style={{ color: config.colors.header }}>هل عندك صفحة فيسبوك؟</label>
-              <select
-                value={form.has_facebook_page}
-                onChange={e => set('has_facebook_page', e.target.value)}
-                className={selectClass}
-              >
-                <option value="">— اختاري —</option>
-                <option value="أه">أه</option>
-                <option value="لا">لا</option>
-              </select>
-            </div>
-
-            <div>
-              <label className={labelClass} style={{ color: config.colors.header }}>رابط إنستغرام</label>
-              <input
-                type="text"
-                value={form.instagram_link}
-                onChange={e => set('instagram_link', e.target.value)}
-                className={inputClass()}
-                placeholder="instagram.com/..."
-                dir="ltr"
-              />
-            </div>
-
-            <div>
-              <label className={labelClass} style={{ color: config.colors.header }}>هل عندك Facebook Business Manager؟</label>
-              <select
-                value={form.has_business_manager}
-                onChange={e => set('has_business_manager', e.target.value)}
-                className={selectClass}
-              >
-                <option value="">— اختاري —</option>
-                <option value="أه">أه</option>
-                <option value="لا">لا</option>
-                <option value="ماعرفتش">ماعرفتش</option>
-              </select>
-            </div>
-
-            <div>
-              <label className={labelClass} style={{ color: config.colors.header }}>هل ربطتي بطاقة بنكية بفيسبوك؟</label>
-              <select
-                value={form.bank_card_linked}
-                onChange={e => set('bank_card_linked', e.target.value)}
-                className={selectClass}
-              >
-                <option value="">— اختاري —</option>
-                <option value="أه">أه</option>
-                <option value="لا">لا</option>
-                <option value="ماعرفتش">ماعرفتش</option>
-              </select>
-            </div>
-
-            <div>
-              <label className={labelClass} style={{ color: config.colors.header }}>ميزانية الإعلانات اليومية</label>
-              <select
-                value={form.daily_ads_budget}
-                onChange={e => set('daily_ads_budget', e.target.value)}
-                className={selectClass}
-              >
-                <option value="">— اختاري —</option>
-                <option value="20-30 درهم/يوم">20-30 درهم/يوم</option>
-                <option value="30-50 درهم/يوم">30-50 درهم/يوم</option>
-                <option value="50-100 درهم/يوم">50-100 درهم/يوم</option>
-                <option value="أكثر من 100 درهم/يوم">أكثر من 100 درهم/يوم</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Section 5 */}
-        <div style={sectionStyle}>
-          <h2 style={sectionTitleStyle}>
-            <span style={{ backgroundColor: config.colors.accent, color: 'white', borderRadius: '50%', width: '28px', height: '28px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', flexShrink: 0 }}>٥</span>
-            ملاحظات إضافية
-          </h2>
-
+      <form onSubmit={handleSubmit} className="mx-auto max-w-2xl px-4" noValidate>
+        <Section number={0} title="Informations générales">
           <div>
-            <label className={labelClass} style={{ color: config.colors.header }}>أي شيء آخر تريدين إضافته؟</label>
+            <Label required>Nom de l&apos;entreprise</Label>
+            <input
+              type="text"
+              value={form.company_name}
+              onChange={e => set('company_name', e.target.value)}
+              className={fieldClass(errors.company_name)}
+              placeholder="Nom de votre entreprise"
+            />
+            <ErrorText>{errors.company_name}</ErrorText>
+          </div>
+          <div>
+            <Label required>Nom de la personne de contact</Label>
+            <input
+              type="text"
+              value={form.contact_name}
+              onChange={e => set('contact_name', e.target.value)}
+              className={fieldClass(errors.contact_name)}
+              placeholder="Votre nom complet"
+            />
+            <ErrorText>{errors.contact_name}</ErrorText>
+          </div>
+          <div>
+            <Label required>Email</Label>
+            <input
+              type="email"
+              value={form.contact_email}
+              onChange={e => set('contact_email', e.target.value)}
+              className={fieldClass(errors.contact_email)}
+              placeholder="vous@exemple.com"
+            />
+            <ErrorText>{errors.contact_email}</ErrorText>
+          </div>
+          <div>
+            <Label required>Téléphone</Label>
+            <input
+              type="tel"
+              value={form.contact_phone}
+              onChange={e => set('contact_phone', e.target.value)}
+              className={fieldClass(errors.contact_phone)}
+              placeholder="06XXXXXXXX"
+            />
+            <ErrorText>{errors.contact_phone}</ErrorText>
+          </div>
+        </Section>
+
+        <Section number={1} title="Site web">
+          <div>
+            <Label required>Avez-vous un site web actuellement ?</Label>
+            <YesNo value={form.has_website} onChange={v => set('has_website', v)} error={errors.has_website} />
+          </div>
+
+          {form.has_website === true && (
+            <>
+              <div>
+                <Label required>Lien du site</Label>
+                <input
+                  type="text"
+                  value={form.website_url}
+                  onChange={e => set('website_url', e.target.value)}
+                  className={fieldClass(errors.website_url)}
+                  placeholder="https://votre-site.com"
+                />
+                <ErrorText>{errors.website_url}</ErrorText>
+              </div>
+              <div>
+                <Label required>Fournisseur d&apos;hébergement et de domaine</Label>
+                <input
+                  type="text"
+                  value={form.website_host_provider}
+                  onChange={e => set('website_host_provider', e.target.value)}
+                  className={fieldClass(errors.website_host_provider)}
+                  placeholder="Ex : OVH, GoDaddy, Wix..."
+                />
+                <ErrorText>{errors.website_host_provider}</ErrorText>
+              </div>
+              <div>
+                <Label required>Email pour nous ajouter comme administrateur du site</Label>
+                <input
+                  type="email"
+                  value={form.website_admin_email}
+                  onChange={e => set('website_admin_email', e.target.value)}
+                  className={fieldClass(errors.website_admin_email)}
+                  placeholder="admin@exemple.com"
+                />
+                <ErrorText>{errors.website_admin_email}</ErrorText>
+              </div>
+            </>
+          )}
+
+          {form.has_website === false && (
+            <InfoBox>
+              Pas de souci. Nous vous guiderons pendant la réunion pour l&apos;achat du domaine, de
+              l&apos;hébergement, et l&apos;installation de votre site.
+            </InfoBox>
+          )}
+        </Section>
+
+        <Section number={2} title="Meta Ads Business Manager">
+          <div>
+            <Label required>
+              Avez-vous un compte Business Manager sur Meta Ads (Facebook/Instagram) ?
+            </Label>
+            <YesNo
+              value={form.has_meta_business_manager}
+              onChange={v => set('has_meta_business_manager', v)}
+              error={errors.has_meta_business_manager}
+            />
+          </div>
+
+          {form.has_meta_business_manager === true && (
+            <>
+              <InfoBox>
+                Merci de nous ajouter comme Admin depuis la section Gestion des personnes, et de
+                nous donner accès aux Pages Facebook et Instagram, au Pixel, aux Data Sources, au
+                site web lié, et aux comptes publicitaires.
+              </InfoBox>
+              <div>
+                <Label required>Email de votre équipe pour vous ajouter</Label>
+                <input
+                  type="email"
+                  value={form.meta_team_email}
+                  onChange={e => set('meta_team_email', e.target.value)}
+                  className={fieldClass(errors.meta_team_email)}
+                  placeholder="equipe@exemple.com"
+                />
+                <ErrorText>{errors.meta_team_email}</ErrorText>
+              </div>
+            </>
+          )}
+        </Section>
+
+        <Section number={3} title="Développeur">
+          <div>
+            <Label required>Avez-vous un développeur dans votre équipe ?</Label>
+            <YesNo value={form.has_developer} onChange={v => set('has_developer', v)} error={errors.has_developer} />
+          </div>
+
+          {form.has_developer === true && (
+            <>
+              <div>
+                <Label required>Nom</Label>
+                <input
+                  type="text"
+                  value={form.developer_name}
+                  onChange={e => set('developer_name', e.target.value)}
+                  className={fieldClass(errors.developer_name)}
+                  placeholder="Nom du développeur"
+                />
+                <ErrorText>{errors.developer_name}</ErrorText>
+              </div>
+              <div>
+                <Label required>Email ou téléphone</Label>
+                <input
+                  type="text"
+                  value={form.developer_contact}
+                  onChange={e => set('developer_contact', e.target.value)}
+                  className={fieldClass(errors.developer_contact)}
+                  placeholder="Email ou numéro de téléphone"
+                />
+                <ErrorText>{errors.developer_contact}</ErrorText>
+              </div>
+            </>
+          )}
+        </Section>
+
+        <Section number={4} title="Base de données clients">
+          <div>
+            <Label required>
+              Avez-vous une base de données de clients précédents (emails, téléphones, fichiers
+              Excel) ?
+            </Label>
+            <YesNo
+              value={form.has_client_database}
+              onChange={v => set('has_client_database', v)}
+              error={errors.has_client_database}
+            />
+          </div>
+
+          {form.has_client_database === true && (
+            <>
+              <div>
+                <Label required>Type de données que vous possédez</Label>
+                <textarea
+                  value={form.client_database_type}
+                  onChange={e => set('client_database_type', e.target.value)}
+                  className={`${fieldClass(errors.client_database_type)} min-h-[100px] resize-y`}
+                  placeholder="Ex : emails, téléphones, fichiers Excel..."
+                />
+                <ErrorText>{errors.client_database_type}</ErrorText>
+              </div>
+              <div>
+                <Label required>Lien Google Drive où ces données sont partagées</Label>
+                <input
+                  type="text"
+                  value={form.client_database_drive_link}
+                  onChange={e => set('client_database_drive_link', e.target.value)}
+                  className={fieldClass(errors.client_database_drive_link)}
+                  placeholder="https://drive.google.com/..."
+                />
+                <ErrorText>{errors.client_database_drive_link}</ErrorText>
+              </div>
+            </>
+          )}
+        </Section>
+
+        <Section number={5} title="Bibliothèque média">
+          <div>
+            <Label required>Avez-vous une bibliothèque média (photos ou vidéos utilisables) ?</Label>
+            <YesNo
+              value={form.has_media_library}
+              onChange={v => set('has_media_library', v)}
+              error={errors.has_media_library}
+            />
+          </div>
+
+          {form.has_media_library === true && (
+            <div>
+              <Label required>Lien Google Drive ou autre vers ces médias</Label>
+              <input
+                type="text"
+                value={form.media_library_drive_link}
+                onChange={e => set('media_library_drive_link', e.target.value)}
+                className={fieldClass(errors.media_library_drive_link)}
+                placeholder="https://drive.google.com/..."
+              />
+              <ErrorText>{errors.media_library_drive_link}</ErrorText>
+            </div>
+          )}
+        </Section>
+
+        <Section number={6} title="Notes additionnelles">
+          <div>
+            <Label>Notes additionnelles (optionnel)</Label>
             <textarea
               value={form.additional_notes}
               onChange={e => set('additional_notes', e.target.value)}
-              className={textareaClass}
-              style={{ minHeight: '120px' }}
-              placeholder="ملاحظات، أسئلة، أو أي معلومة إضافية..."
+              className={`${fieldClass()} min-h-[100px] resize-y`}
+              placeholder="Toute information supplémentaire utile..."
             />
           </div>
-        </div>
+        </Section>
+
+        <Section number={7} title="À propos du service">
+          <div>
+            <Label required>
+              Décrivez votre client idéal (âge, profession, statut social, sexe...)
+            </Label>
+            <textarea
+              value={form.ideal_client_description}
+              onChange={e => set('ideal_client_description', e.target.value)}
+              className={`${fieldClass(errors.ideal_client_description)} min-h-[100px] resize-y`}
+            />
+            <ErrorText>{errors.ideal_client_description}</ErrorText>
+          </div>
+
+          <div>
+            <Label required>
+              Décrivez le service que vous proposez, du point de vue du bénéfice pour le client,
+              pas de la technique
+            </Label>
+            <textarea
+              value={form.service_description_benefit}
+              onChange={e => set('service_description_benefit', e.target.value)}
+              className={`${fieldClass(errors.service_description_benefit)} min-h-[100px] resize-y`}
+            />
+            <ErrorText>{errors.service_description_benefit}</ErrorText>
+          </div>
+
+          <div>
+            <Label required>Quel est le tarif moyen auquel vous vendez ce service ?</Label>
+            <input
+              type="text"
+              value={form.service_price}
+              onChange={e => set('service_price', e.target.value)}
+              className={fieldClass(errors.service_price)}
+              placeholder="Ex : 500 MAD"
+            />
+            <ErrorText>{errors.service_price}</ErrorText>
+          </div>
+
+          <div>
+            <Label required>
+              Comment livrez-vous ce service ? (une fois, mensuel, séances de consultation, service
+              récurrent...)
+            </Label>
+            <textarea
+              value={form.service_delivery_method}
+              onChange={e => set('service_delivery_method', e.target.value)}
+              className={`${fieldClass(errors.service_delivery_method)} min-h-[100px] resize-y`}
+            />
+            <ErrorText>{errors.service_delivery_method}</ErrorText>
+          </div>
+
+          <div>
+            <Label required>Partagez 5 avantages où votre offre surpasse la concurrence</Label>
+            <div className="space-y-3">
+              {form.competitive_advantages.map((val, i) => (
+                <input
+                  key={i}
+                  type="text"
+                  value={val}
+                  onChange={e => setAdvantage(i, e.target.value)}
+                  className={fieldClass(errors.competitive_advantages)}
+                  placeholder={`Avantage ${i + 1}`}
+                />
+              ))}
+            </div>
+            <ErrorText>{errors.competitive_advantages}</ErrorText>
+          </div>
+
+          <div>
+            <Label required>Partagez une chose où la concurrence vous surpasse</Label>
+            <input
+              type="text"
+              value={form.competitive_disadvantage}
+              onChange={e => set('competitive_disadvantage', e.target.value)}
+              className={fieldClass(errors.competitive_disadvantage)}
+            />
+            <ErrorText>{errors.competitive_disadvantage}</ErrorText>
+          </div>
+
+          <div>
+            <Label required>Budget quotidien que vous prévoyez d&apos;investir en publicités (en MAD)</Label>
+            <input
+              type="number"
+              min={0}
+              value={form.daily_ad_budget}
+              onChange={e => set('daily_ad_budget', e.target.value)}
+              className={fieldClass(errors.daily_ad_budget)}
+              placeholder="Ex : 50"
+            />
+            <ErrorText>{errors.daily_ad_budget}</ErrorText>
+          </div>
+        </Section>
 
         {serverError && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4 text-red-600 text-sm text-center">
+          <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-center text-sm text-red-400">
             {serverError}
           </div>
         )}
@@ -447,22 +569,9 @@ export default function Home() {
         <button
           type="submit"
           disabled={submitting}
-          style={{
-            width: '100%',
-            backgroundColor: submitting ? '#a88b3a' : config.colors.accent,
-            color: 'white',
-            border: 'none',
-            borderRadius: '0.75rem',
-            padding: '1rem 2rem',
-            fontSize: '1.1rem',
-            fontWeight: 700,
-            cursor: submitting ? 'not-allowed' : 'pointer',
-            transition: 'all 0.2s',
-            boxShadow: '0 4px 15px rgba(201,168,76,0.35)',
-            marginBottom: '2rem',
-          }}
+          className="mb-4 w-full rounded-xl bg-gradient-to-r from-brand-magenta to-brand-gold px-6 py-4 text-lg font-bold text-black shadow-lg shadow-brand-magenta/20 transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {submitting ? 'جاري الإرسال...' : 'إرسال الاستمارة ✓'}
+          {submitting ? 'Envoi en cours...' : 'Envoyer le formulaire'}
         </button>
       </form>
     </main>

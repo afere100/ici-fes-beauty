@@ -1,16 +1,15 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: [
-    './pages/**/*.{js,ts,jsx,tsx,mdx}',
-    './components/**/*.{js,ts,jsx,tsx,mdx}',
-    './app/**/*.{js,ts,jsx,tsx,mdx}',
-  ],
+  content: ['./app/**/*.{js,ts,jsx,tsx,mdx}'],
   theme: {
     extend: {
       colors: {
-        navy: '#1a1a2e',
-        gold: '#C9A84C',
-        cream: '#f5f4f0',
+        brand: {
+          bg: '#0b0b0f',
+          card: '#16161f',
+          magenta: '#e040fb',
+          gold: '#f5c842',
+        },
       },
     },
   },
