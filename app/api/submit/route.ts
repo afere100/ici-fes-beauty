@@ -6,67 +6,110 @@ export async function POST(req: NextRequest) {
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
   if (!supabaseUrl || !supabaseKey) {
-    return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
+    return NextResponse.json({ error: 'Configuration serveur manquante.' }, { status: 500 })
   }
-
-  const supabase = createClient(supabaseUrl, supabaseKey)
 
   let body: Record<string, unknown>
   try {
     body = await req.json()
   } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+    return NextResponse.json({ error: 'Requête invalide.' }, { status: 400 })
   }
 
   const {
-    full_name,
-    phone,
-    email,
-    salon_address,
-    current_situation,
-    weekly_clients,
-    most_requested_service,
-    how_get_clients,
-    goal_6_months,
-    most_want_to_improve,
-    ideal_outcome,
-    has_facebook_page,
-    instagram_link,
-    has_business_manager,
-    bank_card_linked,
-    daily_ads_budget,
+    company_name,
+    contact_name,
+    contact_email,
+    contact_phone,
+    has_website,
+    website_url,
+    website_host_provider,
+    website_admin_email,
+    has_meta_business_manager,
+    meta_team_email,
+    has_developer,
+    developer_name,
+    developer_contact,
+    has_client_database,
+    client_database_type,
+    client_database_drive_link,
+    has_media_library,
+    media_library_drive_link,
     additional_notes,
+    ideal_client_description,
+    service_description_benefit,
+    service_price,
+    service_delivery_method,
+    competitive_advantages,
+    competitive_disadvantage,
+    daily_ad_budget,
   } = body
 
-  if (!full_name || !phone || !email || !salon_address) {
-    return NextResponse.json({ error: 'الحقول الإلزامية مطلوبة' }, { status: 400 })
+  const hasCoreFields =
+    company_name &&
+    contact_name &&
+    contact_email &&
+    contact_phone &&
+    typeof has_website === 'boolean' &&
+    typeof has_meta_business_manager === 'boolean' &&
+    typeof has_developer === 'boolean' &&
+    typeof has_client_database === 'boolean' &&
+    typeof has_media_library === 'boolean' &&
+    ideal_client_description &&
+    service_description_benefit &&
+    service_price &&
+    service_delivery_method &&
+    Array.isArray(competitive_advantages) &&
+    competitive_advantages.length === 5 &&
+    competitive_advantages.every(a => typeof a === 'string' && a.trim()) &&
+    competitive_disadvantage &&
+    daily_ad_budget !== undefined &&
+    daily_ad_budget !== null &&
+    !isNaN(Number(daily_ad_budget))
+
+  if (!hasCoreFields) {
+    return NextResponse.json(
+      { error: 'Certains champs obligatoires sont manquants ou invalides.' },
+      { status: 400 }
+    )
   }
 
-  const { error } = await supabase.from('submissions').insert([
+  const supabase = createClient(supabaseUrl, supabaseKey)
+
+  const { error } = await supabase.from('intake_submissions').insert([
     {
-      full_name,
-      phone,
-      email,
-      salon_address,
-      current_situation: current_situation || null,
-      weekly_clients: weekly_clients || null,
-      most_requested_service: most_requested_service || null,
-      how_get_clients: how_get_clients || null,
-      goal_6_months: goal_6_months || null,
-      most_want_to_improve: most_want_to_improve || null,
-      ideal_outcome: ideal_outcome || null,
-      has_facebook_page: has_facebook_page || null,
-      instagram_link: instagram_link || null,
-      has_business_manager: has_business_manager || null,
-      bank_card_linked: bank_card_linked || null,
-      daily_ads_budget: daily_ads_budget || null,
+      company_name,
+      contact_name,
+      contact_email,
+      contact_phone,
+      has_website,
+      website_url: website_url || null,
+      website_host_provider: website_host_provider || null,
+      website_admin_email: website_admin_email || null,
+      has_meta_business_manager,
+      meta_team_email: meta_team_email || null,
+      has_developer,
+      developer_name: developer_name || null,
+      developer_contact: developer_contact || null,
+      has_client_database,
+      client_database_type: client_database_type || null,
+      client_database_drive_link: client_database_drive_link || null,
+      has_media_library,
+      media_library_drive_link: media_library_drive_link || null,
       additional_notes: additional_notes || null,
+      ideal_client_description,
+      service_description_benefit,
+      service_price,
+      service_delivery_method,
+      competitive_advantages,
+      competitive_disadvantage,
+      daily_ad_budget: Number(daily_ad_budget),
     },
   ])
 
   if (error) {
-    console.error('Supabase error:', error)
-    return NextResponse.json({ error: 'حدث خطأ في حفظ البيانات' }, { status: 500 })
+    console.error('Supabase insert error:', error)
+    return NextResponse.json({ error: "Erreur lors de l'enregistrement des données." }, { status: 500 })
   }
 
   return NextResponse.json({ success: true }, { status: 200 })

@@ -1,16 +1,16 @@
 import type { Metadata } from 'next'
-import config from '@/config'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: `${config.formTitle} — ${config.salonName}`,
-  description: `${config.formTitle} لـ ${config.salonName}`,
+  title: 'AA Acquisition — Formulaire d\'intake client',
+  description:
+    "Formulaire d'intake client AA Acquisition : identifiez vos ressources actuelles pour préparer notre réunion de lancement.",
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl">
-      <body>{children}</body>
+    <html lang="fr">
+      <body className="bg-brand-bg">{children}</body>
     </html>
   )
 }
