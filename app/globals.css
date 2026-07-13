@@ -2,11 +2,57 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg: #f7f6fa;
+  --surface: #ffffff;
+  --surface-border: rgba(0, 0, 0, 0.1);
+  --text: #1a1a1f;
+  --text-muted: #5b5866;
+  --field-bg: #f2f0f6;
+  --field-border: rgba(0, 0, 0, 0.18);
+  --accent-magenta: #a800c4;
+  --accent-gold: #8a6200;
+  --brand-magenta: #e040fb;
+  --brand-gold: #f5c842;
+  --danger: #dc2626;
+  --danger-bg: rgba(220, 38, 38, 0.08);
+  --success-bg: rgba(22, 163, 74, 0.1);
+  --success-border: rgba(22, 163, 74, 0.35);
+  --info-bg: rgba(138, 98, 0, 0.08);
+  --info-border: rgba(138, 98, 0, 0.3);
+}
+
+.dark {
+  --bg: #0b0b0f;
+  --surface: #16161f;
+  --surface-border: rgba(255, 255, 255, 0.1);
+  --text: #f5f5f7;
+  --text-muted: #9ca3af;
+  --field-bg: #0d0d12;
+  --field-border: rgba(255, 255, 255, 0.15);
+  --accent-magenta: #e040fb;
+  --accent-gold: #f5c842;
+  --brand-magenta: #e040fb;
+  --brand-gold: #f5c842;
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.1);
+  --success-bg: rgba(74, 222, 128, 0.1);
+  --success-border: rgba(74, 222, 128, 0.3);
+  --info-bg: rgba(245, 200, 66, 0.1);
+  --info-border: rgba(245, 200, 66, 0.3);
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
-  background-color: #0b0b0f;
+  background-color: var(--bg);
+  color: var(--text);
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+[dir='rtl'] body {
+  font-family: var(--font-arabic), Tahoma, sans-serif;
 }

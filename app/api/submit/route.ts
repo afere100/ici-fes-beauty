@@ -1,11 +1,9 @@
-import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
+import { getSupabase } from '../../lib/supabaseServer'
 
 export async function POST(req: NextRequest) {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-
-  if (!supabaseUrl || !supabaseKey) {
+  const supabase = getSupabase()
+  if (!supabase) {
     return NextResponse.json({ error: 'Configuration serveur manquante.' }, { status: 500 })
   }
 
@@ -16,26 +14,26 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Requête invalide.' }, { status: 400 })
   }
 
+  const { session_id, language, confirmReplace, hp_field } = body
+
+  if (!session_id || typeof session_id !== 'string') {
+    return NextResponse.json({ error: 'session_id manquant.' }, { status: 400 })
+  }
+
+  if (typeof hp_field === 'string' && hp_field.trim()) {
+    return NextResponse.json({ success: true }, { status: 200 })
+  }
+
   const {
     company_name,
     contact_name,
     contact_email,
     contact_phone,
     has_website,
-    website_url,
-    website_host_provider,
-    website_admin_email,
     has_meta_business_manager,
-    meta_team_email,
     has_developer,
-    developer_name,
-    developer_contact,
     has_client_database,
-    client_database_type,
-    client_database_drive_link,
     has_media_library,
-    media_library_drive_link,
-    additional_notes,
     ideal_client_description,
     service_description_benefit,
     service_price,
@@ -74,43 +72,53 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const supabase = createClient(supabaseUrl, supabaseKey)
-
-  const { error } = await supabase.from('intake_submissions').insert([
-    {
-      company_name,
-      contact_name,
-      contact_email,
-      contact_phone,
-      has_website,
-      website_url: website_url || null,
-      website_host_provider: website_host_provider || null,
-      website_admin_email: website_admin_email || null,
-      has_meta_business_manager,
-      meta_team_email: meta_team_email || null,
-      has_developer,
-      developer_name: developer_name || null,
-      developer_contact: developer_contact || null,
-      has_client_database,
-      client_database_type: client_database_type || null,
-      client_database_drive_link: client_database_drive_link || null,
-      has_media_library,
-      media_library_drive_link: media_library_drive_link || null,
-      additional_notes: additional_notes || null,
-      ideal_client_description,
-      service_description_benefit,
-      service_price,
-      service_delivery_method,
-      competitive_advantages,
-      competitive_disadvantage,
-      daily_ad_budget: Number(daily_ad_budget),
-    },
-  ])
+  const { data, error } = await supabase.rpc('upsert_intake', {
+    p_session_id: session_id,
+    p_status: 'completed',
+    p_current_step: 4,
+    p_language: language === 'ar' ? 'ar' : 'fr',
+    p_confirm_replace: confirmReplace === true,
+    p_company_name: str(body.company_name),
+    p_contact_name: str(body.contact_name),
+    p_contact_email: str(body.contact_email),
+    p_contact_phone: str(body.contact_phone),
+    p_has_website: body.has_website,
+    p_website_url: str(body.website_url),
+    p_website_host_provider: str(body.website_host_provider),
+    p_website_admin_email: str(body.website_admin_email),
+    p_has_meta_business_manager: body.has_meta_business_manager,
+    p_meta_team_email: str(body.meta_team_email),
+    p_has_developer: body.has_developer,
+    p_developer_name: str(body.developer_name),
+    p_developer_contact: str(body.developer_contact),
+    p_has_client_database: body.has_client_database,
+    p_client_database_type: str(body.client_database_type),
+    p_client_database_drive_link: str(body.client_database_drive_link),
+    p_has_media_library: body.has_media_library,
+    p_media_library_drive_link: str(body.media_library_drive_link),
+    p_additional_notes: str(body.additional_notes),
+    p_ideal_client_description: body.ideal_client_description,
+    p_service_description_benefit: body.service_description_benefit,
+    p_service_price: body.service_price,
+    p_service_delivery_method: body.service_delivery_method,
+    p_competitive_advantages: competitive_advantages,
+    p_competitive_disadvantage: body.competitive_disadvantage,
+    p_daily_ad_budget: Number(daily_ad_budget),
+  })
 
   if (error) {
-    console.error('Supabase insert error:', error)
+    console.error('upsert_intake (submit) error:', error)
     return NextResponse.json({ error: "Erreur lors de l'enregistrement des données." }, { status: 500 })
   }
 
+  if (data === 'duplicate') {
+    return NextResponse.json({ duplicate: true }, { status: 409 })
+  }
+
   return NextResponse.json({ success: true }, { status: 200 })
+}
+
+function str(v: unknown): string | null {
+  if (typeof v !== 'string') return null
+  return v.trim() ? v : null
 }
