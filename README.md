@@ -1,111 +1,106 @@
 # Formulaire d'intake client — AA Acquisition
 
-Un formulaire à page unique à envoyer par lien à vos clients (centres de
-beauté, restaurants, etc.) avant votre réunion de lancement. Il identifie les
-ressources qu'ils possèdent déjà et celles qu'il faut encore mettre en place.
+Un formulaire à envoyer par lien à vos clients (centres de beauté,
+restaurants, etc.) avant votre réunion de lancement. Il identifie les
+ressources qu'ils possèdent déjà et celles qu'il faut encore mettre en
+place.
 
-Les réponses sont enregistrées directement dans une base de données Supabase,
-consultables dans un tableau — pas besoin d'interface d'administration.
-
----
-
-## 🎉 Ce qui est déjà fait pour vous
-
-Pour vous éviter de manipuler des configurations techniques, votre base de
-données a déjà été créée et configurée :
-
-- **Projet Supabase** : `aa-acquisition-intake`
-- **Tableau de bord** : https://supabase.com/dashboard/project/jygxokljpbshtsclvgzt
-- **Table** `intake_submissions` déjà créée avec toutes les colonnes du
-  formulaire (voir `supabase/migration.sql` si vous voulez la recréer un jour
-  dans un nouveau projet).
-
-Il ne vous reste qu'une seule étape technique : **connecter ce projet à
-Vercel** pour que le formulaire soit en ligne (accessible par un lien). C'est
-expliqué pas à pas ci-dessous, ça prend environ 5 minutes.
+**Site en ligne :** https://ici-fes-beauty.vercel.app
 
 ---
 
-## Étape 1 — Déployer le formulaire sur Vercel
+## Nouveautés de cette version (v2)
 
-Vercel est le service qui héberge votre site et le rend accessible sur
-Internet via un lien.
+- **Bilingue français / arabe** : bouton FR/AR en permanence en haut de
+  page. En arabe, toute la mise en page se retourne (RTL), pas seulement
+  le texte. Le choix de langue est mémorisé dans le navigateur du client.
+- **Mode sombre / clair** : détecté automatiquement selon les préférences
+  du téléphone/ordinateur du client au premier chargement, avec un bouton
+  pour forcer l'un ou l'autre. Choix mémorisé aussi.
+- **Formulaire en 4 étapes** avec barre de progression, au lieu d'une
+  longue page unique : (1) Informations générales et site web, (2)
+  Ressources techniques, (3) À propos du service, (4) Avantages
+  concurrentiels et budget + récapitulatif avant envoi.
+- **Téléphone formaté automatiquement** avec l'indicatif marocain +212
+  par défaut.
+- **Vérification du site web** : si le client indique un lien, le serveur
+  essaie de le joindre et affiche une coche verte ou un avertissement.
+- **Sauvegarde automatique** : la progression du client est enregistrée à
+  chaque changement d'étape. S'il ferme la page et revient plus tard sur
+  le même lien (même navigateur), il reprend exactement où il s'était
+  arrêté.
+- **Détection des doublons** : si un client soumet une deuxième fois avec
+  le même email, on lui demande confirmation avant de remplacer sa
+  précédente réponse.
+- **Anti-spam** : un champ invisible piège les robots qui remplissent les
+  formulaires automatiquement.
 
-1. Allez sur https://vercel.com/new et connectez-vous avec le compte qui a
-   accès au dépôt GitHub `afere100/ici-fes-beauty` (votre compte Google
-   `aymanafere@gmail.com`).
-2. Cliquez sur **Import** en face du dépôt `ici-fes-beauty`.
-   - Si le dépôt n'apparaît pas dans la liste, cliquez sur "Adjust GitHub App
-     Permissions" et autorisez l'accès au dépôt.
-3. Dans l'écran de configuration qui s'affiche :
-   - **Branch** : choisissez `claude/aa-acquisition-intake-form-hijjn0` (ou la
-     branche `main`/`master` une fois que vous aurez fusionné la Pull
-     Request).
-   - Laissez le **Framework Preset** sur `Next.js` (détecté automatiquement).
-4. Ouvrez la section **Environment Variables** et ajoutez ces deux lignes
-   (copiez-collez exactement ces valeurs) :
-
-   | Nom de la variable | Valeur |
-   |---|---|
-   | `NEXT_PUBLIC_SUPABASE_URL` | `https://jygxokljpbshtsclvgzt.supabase.co` |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `sb_publishable_Gwr6xWFNGU1iyo5JO37eBQ_BhR1_jwx` |
-
-   > Cette clé "anon" est **publique par conception** — elle est faite pour
-   > être utilisée depuis un navigateur. Elle ne permet que d'ajouter une
-   > réponse au formulaire, jamais de lire ou modifier les réponses des
-   > autres. Vous pouvez donc la partager sans risque avec Vercel.
-
-5. Cliquez sur **Deploy**. Attendez 1 à 2 minutes — Vercel installe et
-   construit le site automatiquement.
-6. Une fois terminé, Vercel affiche un lien du type
-   `https://ici-fes-beauty.vercel.app`. C'est le lien à envoyer à vos clients !
-
-**Bonus automatique** : une fois ce premier déploiement fait, Vercel restera
-connecté à votre dépôt GitHub. Si vous (ou Claude) modifiez le code plus tard
-et poussez les changements sur GitHub, Vercel republiera automatiquement la
-nouvelle version — vous n'aurez plus jamais à refaire cette étape.
+Le texte d'introduction, toutes les questions et tous les messages
+existent dans les deux langues (`app/lib/i18n.ts`).
 
 ---
 
-## Étape 2 — Tester le formulaire
+## Déploiement — rien à faire
 
-Ouvrez le lien Vercel obtenu à l'étape précédente sur votre téléphone et sur
-ordinateur, remplissez le formulaire avec de fausses données, et vérifiez que
-le message de confirmation s'affiche ("Merci, vos informations ont bien été
-reçues...").
+Ce dépôt est déjà connecté à Vercel via GitHub. **Chaque fois que du code
+est poussé sur la branche `master`, le site se republie automatiquement**
+— pas besoin de retourner sur le tableau de bord Vercel pour cette mise à
+jour ni les suivantes.
 
 ---
 
-## Étape 3 — Consulter les réponses des clients
+## Base de données Supabase
 
-1. Allez sur https://supabase.com/dashboard/project/jygxokljpbshtsclvgzt
-2. Dans le menu de gauche, cliquez sur **Table Editor**.
-3. Sélectionnez la table `intake_submissions`.
-4. Chaque ligne correspond à une réponse d'un client. Vous pouvez trier,
-   filtrer, ou exporter en CSV depuis ce tableau (bouton "Export" en haut).
+Le projet Supabase existant (`aa-acquisition-intake`) a été mis à jour
+pour cette version — la table a été reconstruite pour supporter les
+brouillons et la reprise de session. Si vous deviez un jour recréer ce
+projet de zéro :
 
-Si vous avez fait le test de l'étape 2, pensez à supprimer cette ligne de
-test en cliquant sur la case à cocher puis sur "Delete".
+1. Allez sur https://supabase.com/dashboard → New project.
+2. Dans **SQL Editor**, collez et exécutez le contenu de
+   `supabase/migration.sql`.
+3. Copiez l'**URL du projet** et la **clé publique (anon/publishable)**
+   depuis Project Settings → API, et mettez-les dans les variables
+   d'environnement Vercel (voir tableau plus bas) — inutile de les
+   changer si vous réutilisez le projet actuel.
+
+### Comment les données sont protégées
+
+La clé "anon" Supabase est publique par conception (c'est ainsi que
+Supabase la documente). Pour cette raison, **aucune donnée client n'est
+accessible directement via cette clé** : la table n'accorde aucun droit
+de lecture/écriture direct au rôle `anon`. Le site ne peut lire ou écrire
+que via deux fonctions restreintes côté base de données :
+- une pour récupérer *son propre* brouillon (il faut connaître l'identifiant
+  de session exact, un jeton aléatoire impossible à deviner),
+- une pour enregistrer une réponse, qui vérifie elle-même les doublons.
+
+Concrètement : même si quelqu'un récupérait la clé publique, il ne
+pourrait pas dresser la liste de vos clients ni lire leurs coordonnées.
+
+### Consulter les réponses
+
+1. https://supabase.com/dashboard/project/jygxokljpbshtsclvgzt → **Table
+   Editor** → table `intake_submissions`.
+2. La colonne **`status`** distingue :
+   - `draft` : formulaire commencé mais pas encore terminé (utile pour
+     relancer un client qui a abandonné en cours de route),
+   - `completed` : formulaire entièrement envoyé.
+3. Vous pouvez trier, filtrer (par exemple `status = completed`), ou
+   exporter en CSV depuis ce tableau.
 
 ---
 
 ## Contenu du formulaire
 
-Le formulaire comprend :
-- **Informations générales** : entreprise, contact, email, téléphone.
-- **Site web** : existant ou non, avec accès admin si applicable.
-- **Meta Ads Business Manager** : accès à donner à l'agence.
-- **Développeur** : coordonnées si le client en a un.
-- **Base de données clients** : type de données et lien de partage.
-- **Bibliothèque média** : photos/vidéos disponibles.
-- **Notes additionnelles** (libre).
-- **À propos du service** : client idéal, bénéfice du service, tarif, mode de
-  livraison, 5 avantages concurrentiels, un point faible, et le budget
-  publicitaire quotidien.
-
-Les champs conditionnels (site web, Business Manager, développeur, base de
-données, médiathèque) s'affichent ou se cachent automatiquement selon les
-réponses Oui/Non, sans recharger la page.
+- **Étape 1** : entreprise, contact, email, téléphone, site web (avec
+  accès admin si applicable).
+- **Étape 2** : Meta Ads Business Manager, développeur, base de données
+  clients, bibliothèque média.
+- **Étape 3** : client idéal, bénéfice du service, tarif, mode de
+  livraison, notes libres.
+- **Étape 4** : 5 avantages concurrentiels, un point faible, budget
+  publicitaire quotidien, puis récapitulatif complet avant l'envoi final.
 
 ---
 
@@ -113,18 +108,29 @@ réponses Oui/Non, sans recharger la page.
 
 ```
 app/
-  page.tsx              — le formulaire (une seule page)
-  components/ui.tsx      — éléments réutilisables (sections, champs, boutons Oui/Non)
-  api/submit/route.ts    — reçoit les données et les enregistre dans Supabase
-  layout.tsx, globals.css
+  page.tsx                 — l'assistant en 4 étapes (composant principal)
+  layout.tsx, globals.css  — polices, variables CSS clair/sombre
+  lib/
+    i18n.ts                 — dictionnaire de traduction FR/AR
+    theme.ts                 — hook pour le mode sombre/clair
+    validation.ts             — email, URL, téléphone, liens Drive
+    session.ts                 — identifiant de session (navigateur)
+    types.ts                    — forme des données du formulaire
+    supabaseServer.ts            — client Supabase (serveur uniquement)
+  components/
+    ui.tsx, ProgressBar.tsx, TopBar.tsx, PhoneField.tsx, Modal.tsx
+  api/
+    draft/route.ts           — sauvegarde/reprise automatique
+    submit/route.ts            — envoi final + détection de doublon
+    check-url/route.ts           — vérifie qu'un site web répond
 supabase/
-  migration.sql           — script SQL de création de la table (déjà exécuté)
+  migration.sql               — schéma + fonctions de sécurité
 ```
 
-- **Next.js** (App Router, TypeScript) — le framework du site.
-- **Tailwind CSS** — pour le style (couleurs de marque : fond sombre, accents
-  magenta `#e040fb` et or `#f5c842`).
-- **Supabase** — stocke les réponses, aucune authentification requise.
+- **Next.js** (App Router, TypeScript), **Tailwind CSS** (`darkMode: 'class'`,
+  couleurs via variables CSS pour s'adapter aux deux thèmes).
+- **libphonenumber-js** pour le formatage du téléphone.
+- **Supabase** pour le stockage, sans authentification requise côté client.
 
 ### Variables d'environnement
 
@@ -133,10 +139,9 @@ supabase/
 | `NEXT_PUBLIC_SUPABASE_URL` | URL de votre projet Supabase |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clé publique ("anon"/"publishable") de votre projet Supabase |
 
-Pour le développement local, copiez `.env.local.example` vers `.env.local` et
-renseignez ces deux valeurs (voir tableau ci-dessus pour les vraies valeurs).
-Ce fichier `.env.local` ne doit jamais être commité (il est déjà exclu via
-`.gitignore`).
+Ces variables ne sont utilisées que côté serveur (dans `app/api/**`), jamais
+envoyées au navigateur du client. Pour le développement local, copiez
+`.env.local.example` vers `.env.local` et renseignez ces deux valeurs.
 
 ### Lancer le projet en local (optionnel, pour développeurs)
 
@@ -152,17 +157,18 @@ Puis ouvrez http://localhost:3000.
 ## Questions fréquentes
 
 **Puis-je changer les textes ou les couleurs ?**
-Oui, tout le contenu du formulaire se trouve dans `app/page.tsx`, et les
-couleurs de marque dans `tailwind.config.js` (section `theme.colors.brand`).
+Les textes (français et arabe) sont dans `app/lib/i18n.ts`. Les couleurs
+sont des variables CSS dans `app/globals.css` (`:root` pour le mode clair,
+`.dark` pour le mode sombre).
 
 **Comment ajouter un champ au formulaire ?**
-Il faudrait à la fois ajouter le champ dans `app/page.tsx`, dans
-`app/api/submit/route.ts`, et une colonne correspondante dans la table
-Supabase (via l'onglet SQL Editor du tableau de bord). N'hésitez pas à
-redemander à Claude de le faire pour vous.
+Il faut l'ajouter dans `app/lib/types.ts` (forme des données), dans
+`app/page.tsx` (champ visible), dans `app/lib/i18n.ts` (traductions), dans
+les routes API concernées, et une colonne correspondante dans la table
+Supabase. N'hésitez pas à redemander à Claude de le faire pour vous.
 
-**Est-ce que mes clients peuvent voir les réponses des autres ?**
-Non. La sécurité de la base de données (Row Level Security) autorise
-uniquement l'ajout d'une nouvelle réponse depuis le formulaire public ; la
-lecture des réponses n'est possible que depuis le tableau de bord Supabase,
-avec votre propre compte.
+**Un client peut-il reprendre son brouillon sur un autre appareil ?**
+Non, la reprise fonctionne uniquement sur le même navigateur (l'identifiant
+de session est stocké localement). S'il change d'appareil, il recommence
+un nouveau formulaire — ce qui déclenchera l'avertissement de doublon à
+l'envoi s'il utilise le même email qu'une réponse déjà complétée.
