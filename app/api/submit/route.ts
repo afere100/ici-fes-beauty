@@ -115,6 +115,34 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ duplicate: true }, { status: 409 })
   }
 
+  try {
+    await fetch('https://script.google.com/macros/s/AKfycbzhUpsquT1F7gq7Go4l-9-sPEFmTBrIrjiU7z42v4nz2Q6vEdprBmxKY4H3G6_vTkqpAg/exec', {
+      method: 'POST',
+      body: JSON.stringify({
+        company_name,
+        contact_name,
+        contact_email,
+        contact_phone,
+        has_website,
+        website_url: body.website_url,
+        has_meta_business_manager,
+        has_developer,
+        has_client_database,
+        has_media_library,
+        ideal_client_description,
+        service_description_benefit,
+        service_price,
+        service_delivery_method,
+        competitive_advantages,
+        competitive_disadvantage,
+        daily_ad_budget,
+      }),
+      headers: { 'Content-Type': 'text/plain' },
+    })
+  } catch (err) {
+    console.error('Google Sheets sync failed:', err)
+  }
+
   return NextResponse.json({ success: true }, { status: 200 })
 }
 
